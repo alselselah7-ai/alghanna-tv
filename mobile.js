@@ -94,7 +94,7 @@ ml.innerHTML='<i class="d"></i><div><b id="mlbT">البث المباشر</b><sma
 var hero=g("hero");hero.parentNode.insertBefore(ml,hero.nextSibling);
 /* شريط أعلى شاشة البث */
 var lb=g("lb"),bar=document.createElement("div");bar.id="mlbar";
-bar.innerHTML='<button type="button" id="mlb1" aria-label="back">&#10095;</button><div class="t"><i></i><span>مباشر</span></div><button type="button" id="mlq">جودة أقل</button><button type="button" class="rot" id="mlr" aria-label="rotate">&#10227; تدوير</button><button type="button" class="wab" id="mlw" aria-label="whatsapp">'+WA+'</button>';
+bar.innerHTML='<button type="button" id="mlb1" aria-label="back">&#10095;</button><div class="t"><i></i><span>مباشر</span></div><button type="button" class="rot" id="mlr" aria-label="rotate">&#10227; تدوير</button><button type="button" class="wab" id="mlw" aria-label="whatsapp">'+WA+'</button>';
 lb.insertBefore(bar,lb.firstChild);
 var fl=document.createElement("div");fl.id="mlfl";fl.innerHTML='<button type="button" id="mlr2">&#10227; عمودي</button>';lb.appendChild(fl);
 
@@ -132,20 +132,6 @@ function fitFS(){var f=document.querySelector("#lv iframe"),v=g("lv");if(!f||!v)
  f.style.transform="scale("+k+")";f.style.left=(W/2-490*k)+"px";f.style.top=(H/2-308*k)+"px"}
 ["resize","orientationchange"].forEach(function(n){addEventListener(n,function(){setTimeout(applyRot,60);setTimeout(fitFS,60);setTimeout(applyRot,400)})});
 new MutationObserver(function(){fitFS()}).observe(g("lv"),{childList:true});
-
-/* جودة منخفضة (HLS بأقل مستوى). عند الفشل نرجع للبث الأساسي */
-var lowQ=false,mh=null,ltok=0;
-function killLow(){ltok++;if(mh){try{mh.destroy()}catch(e){}mh=null}}
-function normalLive(){killLow();lowQ=false;g("mlq").classList.remove("on");if(typeof startLive==="function")startLive()}
-function lowLive(){if(typeof stopLive==="function")stopLive();killLow();var tok=ltok,box=g("lv");lb.classList.add("playing");
- var v=document.createElement("video");v.controls=true;v.autoplay=true;v.muted=false;v.playsInline=true;v.style.cssText="width:100%;height:100%;background:#000";box.appendChild(v);
- var fail=function(){if(tok!==ltok)return;toast("الجودة المنخفضة غير متاحة الآن، رجعنا للبث العادي");normalLive()};
- var go=function(){if(tok!==ltok)return;if(window.Hls&&Hls.isSupported()){mh=new Hls({startLevel:0,autoStartLoad:true,capLevelToPlayerSize:true});
-   mh.on(Hls.Events.MANIFEST_PARSED,function(){mh.autoLevelCapping=0;mh.currentLevel=0;var p=v.play();if(p&&p.catch)p.catch(function(){})});
-   mh.on(Hls.Events.ERROR,function(e,d){if(d&&d.fatal)fail()});mh.loadSource(LIVE_HLS);mh.attachMedia(v);setTimeout(function(){if(tok===ltok&&v.readyState===0)fail()},9000)}
-  else if(v.canPlayType("application/vnd.apple.mpegurl")){v.src=LIVE_HLS}else fail()};
- if(window.Hls)go();else{var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js";s.onload=go;s.onerror=fail;document.head.appendChild(s)}}
-g("mlq").onclick=function(){lowQ=!lowQ;this.classList.toggle("on",lowQ);if(lowQ){toast("جودة منخفضة: توفير للإنترنت");lowLive()}else normalLive()};
 
 /* زر مشاركة في نافذة الفيديو */
 var dh=document.querySelector("#dlg .dh"),dx=g("dx"),sb=document.createElement("button");sb.type="button";sb.className="wab";sb.innerHTML=WA+" مشاركة";
@@ -195,7 +181,6 @@ function sync(){var h=(location.hash||"#home").slice(1);if(["home","live","progr
  var on=h==="live"&&(MQ.matches||(document.body.classList.contains("inlive")&&matchMedia("(pointer:coarse)").matches));document.body.classList.toggle("inlive",on);
  if(!on){if(mode==="land"){mode="portrait";lb.classList.remove("land","rot")}exitFS()}
  setTimeout(fitFS,30);
- if(h!=="live"&&(lowQ||mh)){killLow();lowQ=false;g("mlq").classList.remove("on")}
  Array.prototype.forEach.call(nav.children,function(a){var k=a.dataset.k;a.classList.toggle("on",k===h||(k==="browse"&&(h==="courses"||h==="movies")))});
  sbShow()}
 MQ.addEventListener?MQ.addEventListener("change",sync):MQ.addListener(sync);

@@ -1,9 +1,44 @@
 // Admin push notifications via OneSignal. The REST API key stays server-side
-// (Pages secret ONESIGNAL_REST_API_KEY, Preview env). Auth: caller must send a
-// GitHub token (Authorization: Bearer ...) that has push access to the site repo,
-// the same token the admin page already stores for saving overrides.
-const REPO = "alselselah7-ai/alghanna-tv";
+// (Pages secret ONESIGNAL_REST_API_KEY). Auth: the admin types a notification
+// password each time (never stored in the browser); it is checked here against
+// the Pages secret ADMIN_PUSH_PASSWORD. No long-lived token lives in the browser.
+async function sha(s) {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+}
+async function passwordOk(given, expected) {
+  const a = await sha(given), b = await sha(expected);
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0;
+}
 const APP_ID = "02173c89-7ed7-4028-b09d-308822d8b492";
+
+// Preview safety: preview deployments (*.alghanna-tv.pages.dev) share the real
+// OneSignal key and app, so they must never send. They run in dry-run mode:
+// everything is checked (password, fields) but nothing is sent to OneSignal.
+// Real sending happens only on the production host. PUSH_DRY_RUN=1 forces dry-run anywhere.
+function isDryRun(request, env) {
+  if (env.PUSH_DRY_RUN === "1") return true;
+  let host = "";
+  try { host = new URL(request.url).hostname.toLowerCase(); } catch (e) { return true; }
+  if (host === "alghanna-tv.pages.dev") return false;
+  if (host.endsWith(".pages.dev")) return true;
+  return false;
+}
+
+// Best-effort attempt limit per client IP (per server instance, in memory):
+// at most 8 attempts per 10 minutes, then 429. Wrong passwords also wait 800 ms.
+const attempts = new Map();
+function tooMany(ip) {
+  const now = Date.now();
+  const win = 10 * 60 * 1000;
+  const list = (attempts.get(ip) || []).filter((x) => now - x < win);
+  if (list.length >= 8) { attempts.set(ip, list); return true; }
+  list.push(now);
+  attempts.set(ip, list);
+  if (attempts.size > 500) { for (const k of attempts.keys()) { if (!(attempts.get(k) || []).some((x) => now - x < win)) attempts.delete(k); } }
+  return false;
+}
 
 function json(obj, status) {
   return new Response(JSON.stringify(obj), { status: status || 200, headers: { "Content-Type": "application/json" } });
@@ -22,6 +57,8 @@ async function sendWithSegments(key, payload, segment) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (tooMany(ip)) return json({ ok: false, error: "too_many_attempts" }, 429);
   let body;
   try { body = await request.json(); } catch (e) { return json({ ok: false, error: "bad_json" }, 400); }
   const title = (body.title || "").toString().trim().slice(0, 120);
@@ -29,16 +66,14 @@ export async function onRequestPost(context) {
   const link = (body.url || "").toString().trim().slice(0, 300);
   if (!title || !message) return json({ ok: false, error: "missing_fields" }, 400);
 
-  const auth = request.headers.get("authorization") || "";
-  if (!/^Bearer\s+\S+/.test(auth)) return json({ ok: false, error: "no_token" }, 401);
-  try {
-    const gh = await fetch("https://api.github.com/repos/" + REPO, {
-      headers: { Authorization: auth, Accept: "application/vnd.github+json", "User-Agent": "alghanna-push-fn" }
-    });
-    if (!gh.ok) return json({ ok: false, error: "bad_token" }, 401);
-    const repo = await gh.json();
-    if (!repo.permissions || repo.permissions.push !== true) return json({ ok: false, error: "forbidden" }, 403);
-  } catch (e) { return json({ ok: false, error: "auth_check_failed" }, 502); }
+  if (!env.ADMIN_PUSH_PASSWORD) return json({ ok: false, error: "server_not_configured" }, 500);
+  const given = (body.password || "").toString();
+  if (!given || !(await passwordOk(given, env.ADMIN_PUSH_PASSWORD))) {
+    await new Promise((r) => setTimeout(r, 800));
+    return json({ ok: false, error: "bad_password" }, 401);
+  }
+
+  if (isDryRun(request, env)) return json({ ok: true, dry_run: true, recipients: 0, id: null });
 
   if (!env.ONESIGNAL_REST_API_KEY) return json({ ok: false, error: "server_not_configured" }, 500);
 
