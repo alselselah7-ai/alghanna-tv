@@ -448,8 +448,10 @@ function pushNotify(){
   if(!o.t||!o.m||!o.pw){status("أدخل العنوان والنص وكلمة السر.");return false}
   status("جارٍ إرسال الإشعار...");
   fetch("/api/push",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:o.t,message:o.m,url:o.u,password:o.pw})}).then(function(r){return r.json().catch(function(){return{}}).then(function(d){return{r:r,d:d}})}).then(function(x){var r=x.r,d=x.d;
-   if(r.ok&&d.ok)status("تم إرسال الإشعار"+(d.recipients!=null?" إلى "+d.recipients+" مشترك":"."));
+   if(r.ok&&d.ok&&d.dry_run)status("وضع التجربة (معاينة): تم التحقق ولم يُرسل أي إشعار.");
+   else if(r.ok&&d.ok)status("تم إرسال الإشعار"+(d.recipients!=null?" إلى "+d.recipients+" مشترك":"."));
    else if(d.error==="bad_password")status("كلمة السر غير صحيحة.");
+   else if(d.error==="too_many_attempts")status("محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.");
    else if(d.error==="no_subscribers")status("لا يوجد مشتركون مفعّلون بعد. فعّل الجرس في التطبيق أولاً.");
    else if(d.error==="server_not_configured")status("خدمة الإشعارات غير مهيأة على الخادم بعد.");
    else status("فشل الإرسال ("+(d.error||r.status)+").")}).catch(function(e){status("خطأ في الشبكة: "+e.message)})}},
