@@ -1,8 +1,16 @@
 // Admin push notifications via OneSignal. The REST API key stays server-side
-// (Pages secret ONESIGNAL_REST_API_KEY, Preview env). Auth: caller must send a
-// GitHub token (Authorization: Bearer ...) that has push access to the site repo,
-// the same token the admin page already stores for saving overrides.
-const REPO = "alselselah7-ai/alghanna-tv";
+// (Pages secret ONESIGNAL_REST_API_KEY). Auth: the admin types a notification
+// password each time (never stored in the browser); it is checked here against
+// the Pages secret ADMIN_PUSH_PASSWORD. No long-lived token lives in the browser.
+async function sha(s) {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+}
+async function passwordOk(given, expected) {
+  const a = await sha(given), b = await sha(expected);
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0;
+}
 const APP_ID = "02173c89-7ed7-4028-b09d-308822d8b492";
 
 function json(obj, status) {
@@ -29,16 +37,12 @@ export async function onRequestPost(context) {
   const link = (body.url || "").toString().trim().slice(0, 300);
   if (!title || !message) return json({ ok: false, error: "missing_fields" }, 400);
 
-  const auth = request.headers.get("authorization") || "";
-  if (!/^Bearer\s+\S+/.test(auth)) return json({ ok: false, error: "no_token" }, 401);
-  try {
-    const gh = await fetch("https://api.github.com/repos/" + REPO, {
-      headers: { Authorization: auth, Accept: "application/vnd.github+json", "User-Agent": "alghanna-push-fn" }
-    });
-    if (!gh.ok) return json({ ok: false, error: "bad_token" }, 401);
-    const repo = await gh.json();
-    if (!repo.permissions || repo.permissions.push !== true) return json({ ok: false, error: "forbidden" }, 403);
-  } catch (e) { return json({ ok: false, error: "auth_check_failed" }, 502); }
+  if (!env.ADMIN_PUSH_PASSWORD) return json({ ok: false, error: "server_not_configured" }, 500);
+  const given = (body.password || "").toString();
+  if (!given || !(await passwordOk(given, env.ADMIN_PUSH_PASSWORD))) {
+    await new Promise((r) => setTimeout(r, 800));
+    return json({ ok: false, error: "bad_password" }, 401);
+  }
 
   if (!env.ONESIGNAL_REST_API_KEY) return json({ ok: false, error: "server_not_configured" }, 500);
 
