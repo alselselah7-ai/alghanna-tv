@@ -1,0 +1,19 @@
+/* Video dialog frame: styling only. The video itself is the plain YouTube iframe. */
+dialog#dlg{border:1px solid rgba(40,200,120,.25);border-radius:18px;background:linear-gradient(180deg,#0d2e25 0%,#06150f 100%);box-shadow:0 24px 80px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.04);overflow:hidden}
+dialog#dlg::backdrop{background:rgba(2,10,7,.88);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+dialog#dlg .dh{display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(180deg,rgba(40,200,120,.14),rgba(40,200,120,0));border-bottom:1px solid rgba(255,255,255,.07)}
+dialog#dlg .dh span{flex:1;min-width:0;font-size:16px;font-weight:800;line-height:1.5;color:#fff}
+dialog#dlg .dh button#dx{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:24px;line-height:1;display:inline-flex;align-items:center;justify-content:center;transition:background .15s}
+dialog#dlg .dh button#dx:hover,dialog#dlg .dh button#dx:active{background:rgba(255,255,255,.24)}
+dialog#dlg[open] .fr{width:auto;margin:14px 16px 0;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 10px 32px rgba(0,0,0,.6),0 0 0 1px rgba(40,200,120,.28)}
+dialog#dlg .fr iframe{border-radius:14px}
+dialog#dlg .dn{padding:14px 16px 18px}
+dialog#dlg .dn a{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border:1px solid rgba(40,200,120,.45);border-radius:999px;background:rgba(40,200,120,.1);color:#28c878;font-weight:700;font-size:15px;text-decoration:none}
+dialog#dlg .dn a::after{content:"\2197";font-size:14px}
+@media (max-width:760px){
+dialog#dlg[open]{border:0;border-radius:0;background:linear-gradient(180deg,#0a2a21 0%,#04100b 100%);padding-top:env(safe-area-inset-top,0px)}
+dialog#dlg .dh{padding:10px 12px}
+dialog#dlg .dh span{font-size:15px}
+dialog#dlg[open] .fr{margin:12px 10px 0}
+dialog#dlg .dn{padding:14px 10px 18px}
+}
