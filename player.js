@@ -11,21 +11,21 @@ function load(cb){if(window.Plyr)return cb();if(failed)return cb(1);if(loading)r
  document.head.appendChild(j)}
 function kill(){clearTimeout(timer);if(PL){try{PL.destroy()}catch(x){}PL=null}}
 function upgrade(ifr){
- var m=(ifr.getAttribute("src")||"").match(/youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})(?:\?|$)/);
+ var m=(ifr.getAttribute("src")||"").match(/youtube(?:-nocookie)?\.com\/embed\/(?!videoseries)([\w-]{11})(?:\?|$)/);
  if(!m||ifr.getAttribute("data-pl")==="off")return;
  var id=m[1],orig=ifr,w=document.createElement("div");w.className="plw";
  var d=document.createElement("div");d.setAttribute("data-plyr-provider","youtube");d.setAttribute("data-plyr-embed-id",id);
  w.appendChild(d);
  function back(){kill();orig.setAttribute("data-pl","off");if(w.isConnected)fr.replaceChild(orig,w)}
  fr.replaceChild(w,orig);
- timer=setTimeout(back,7000);
+ timer=setTimeout(back,9000);
  load(function(err){
   if(err||!window.Plyr||!d.isConnected){if(w.isConnected)back();return}
   try{
-   PL=new Plyr(d,{autoplay:false,iconUrl:"plyr.svg",controls:["play-large","rewind","play","fast-forward","progress","current-time","duration","mute","volume","settings","fullscreen"],settings:["speed"],speed:{selected:1,options:[0.75,1,1.25,1.5,2]},seekTime:10,keyboard:{focused:true,global:false},
+   PL=new Plyr(d,{autoplay:true,iconUrl:"plyr.svg",controls:["play-large","rewind","play","fast-forward","progress","current-time","duration","mute","volume","settings","fullscreen"],settings:["speed"],speed:{selected:1,options:[0.75,1,1.25,1.5,2]},seekTime:10,keyboard:{focused:true,global:false},
    i18n:{rewind:"رجوع 10 ثوان",play:"تشغيل",pause:"إيقاف مؤقت",fastForward:"تقديم 10 ثوان",mute:"كتم",unmute:"إلغاء الكتم",settings:"الإعدادات",speed:"السرعة",normal:"عادي",enterFullscreen:"ملء الشاشة",exitFullscreen:"خروج"},
    youtube:{rel:0,iv_load_policy:3,modestbranding:1,playsinline:1,cc_load_policy:0}});
-   PL.on("ready",function(){clearTimeout(timer)});
+   PL.on("playing",function(){clearTimeout(timer)});
    PL.on("error",back);
   }catch(x){back()}})}
 new MutationObserver(function(){
