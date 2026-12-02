@@ -246,3 +246,49 @@ OneSignalDeferred.push(async function(OS){
 
 /* تصميم على نمط تطبيقات البث (تجريبي) */
 (function(){var s=document.createElement("script");s.src="shahid.js?v=1";document.head.appendChild(s)})();
+
+/* ملء الشاشة للفيديو على الجوال: زر خاص بنا يفتح الفيديو بملء الشاشة أفقياً (قفل الاتجاه، وإذا رفضه الجوال نلفّ الإطار بالـCSS). نخفي زر ملء الشاشة الخاص بيوتيوب على الجوال حتى لا يتعارض. البث المباشر لا يتأثر. */
+(function(){
+var dlg=document.getElementById("dlg"),fr=document.getElementById("fr"),dh=dlg&&dlg.querySelector(".dh"),dx=document.getElementById("dx");
+if(!dlg||!fr||!dh)return;
+var COARSE=matchMedia("(pointer:coarse)"),so=screen.orientation,on=false,hadFS=false,locked=false,tm=[],xb=null;
+var st=document.createElement("style");
+st.textContent="#fsb{display:none}@media(pointer:coarse){#fsb{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:0;background:#c9a24a;color:#07201a;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}}"
++"#fr.mfs{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;aspect-ratio:auto!important;z-index:2147483000!important;background:#000!important;margin:0!important}"
++"#fr.mfs.rot{inset:auto!important;top:0!important;left:0!important;width:100vh!important;height:100vw!important;width:100dvh!important;height:100dvw!important;transform-origin:0 0!important;transform:translateX(100vw) rotate(90deg)!important;transform:translateX(100dvw) rotate(90deg)!important}"
++"#fr.mfs iframe{width:100%!important;height:100%!important}"
++"#fsx{position:absolute;top:10px;inset-inline-start:10px;z-index:5;height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.6);color:#fff;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}";
+document.head.appendChild(st);
+var b=document.createElement("button");b.type="button";b.id="fsb";b.textContent="\u26F6 ملء الشاشة";
+dh.insertBefore(b,dx||null);
+function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement}
+function clr(){while(tm.length)clearTimeout(tm.pop())}
+function lock(){if(!so||!so.lock)return;try{var p=so.lock("landscape");locked=true;if(p&&p.catch)p.catch(function(){locked=false})}catch(e){locked=false}}
+function fit(){if(!on)return;fr.classList.toggle("rot",innerHeight>=innerWidth)}
+function enter(){
+ if(on)return;on=true;fr.classList.add("mfs");
+ xb=document.createElement("button");xb.type="button";xb.id="fsx";xb.textContent="\u2715 خروج";xb.onclick=exit;fr.appendChild(xb);
+ var f=fr.requestFullscreen||fr.webkitRequestFullscreen,p;
+ try{p=f&&f.call(fr)}catch(e){p=null}
+ if(p&&p.then)p.then(function(){hadFS=true;lock();[200,600,1400,3000].forEach(function(d){tm.push(setTimeout(function(){lock();fit()},d))})}).catch(function(){fit()});
+ else{lock()}
+ fit();tm.push(setTimeout(fit,150));tm.push(setTimeout(fit,500));
+}
+function exit(){
+ if(!on)return;on=false;clr();fr.classList.remove("mfs","rot");
+ if(xb&&xb.parentNode)xb.parentNode.removeChild(xb);xb=null;
+ if(fsEl()){try{var p=(document.exitFullscreen||document.webkitExitFullscreen).call(document);if(p&&p.catch)p.catch(function(){})}catch(e){}}
+ if(locked){locked=false;try{so.unlock()}catch(e){}}
+ hadFS=false;
+}
+b.onclick=enter;
+if(dx)dx.addEventListener("click",exit);
+dlg.addEventListener("close",exit);
+["fullscreenchange","webkitfullscreenchange"].forEach(function(n){document.addEventListener(n,function(){if(on&&hadFS&&!fsEl())exit()})});
+addEventListener("resize",function(){setTimeout(fit,100)});
+addEventListener("orientationchange",function(){setTimeout(fit,150)});
+/* إخفاء زر ملء الشاشة الداخلي ليوتيوب على الجوال */
+function fsOff(u){return u&&u.indexOf("fs=0")<0?u+(u.indexOf("?")<0?"?":"&")+"fs=0":u}
+try{if(typeof embOf==="function"){var eo=embOf;window.embOf=function(i){var u=eo(i);return COARSE.matches?fsOff(u):u}}}catch(e){}
+new MutationObserver(function(){var f=fr.querySelector("iframe");if(f&&COARSE.matches){var s=f.getAttribute("src")||"";if(s.indexOf("youtube.com/embed")>=0&&s.indexOf("fs=0")<0)f.setAttribute("src",fsOff(s))}}).observe(fr,{childList:true});
+})();
