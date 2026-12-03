@@ -297,3 +297,56 @@ function fsOff(u){return u&&u.indexOf("fs=0")<0?u+(u.indexOf("?")<0?"?":"&")+"fs
 try{if(typeof embOf==="function"){var eo=embOf;window.embOf=function(i){var u=eo(i);return COARSE.matches?fsOff(u):u}}}catch(e){}
 new MutationObserver(function(){var f=fr.querySelector("iframe");if(f&&COARSE.matches){var s=f.getAttribute("src")||"";if(s.indexOf("youtube.com/embed")>=0&&s.indexOf("fs=0")<0)f.setAttribute("src",fsOff(s))}}).observe(fr,{childList:true});
 })();
+
+/* زر الرجوع (Back): يغلق النافذة أو القسم المفتوح ويرجع للرئيسية أولاً، والرجوع من الرئيسية يخرج من التطبيق كالمعتاد. الطبقات (نافذة الفيديو، المفضلة، الإشعارات، ملء الشاشة، النوافذ الأخرى) تأخذ مدخلاً في السجل، والأقسام ترجع للرئيسية بخطوة واحدة. */
+(function(){
+var stack=[],ign=0,ignT=0,secPushed=false;
+function isHome(h){h=h||"";return h===""||h==="#"||h==="#home"}
+function fav(){return document.getElementById("favpanel")}
+function npn(){return document.getElementById("npanel")}
+function openDlgs(){return Array.prototype.slice.call(document.querySelectorAll("dialog[open]"))}
+var LAYERS=[
+ {id:"dlg",on:function(){var d=document.getElementById("dlg");return !!(d&&d.open)},close:function(){var x=document.getElementById("dx");if(x)x.click();else{var d=document.getElementById("dlg");if(d)d.close()}}},
+ {id:"fs",on:function(){var f=document.getElementById("fr");return !!(f&&f.classList.contains("mfs"))},close:function(){var x=document.getElementById("fsx");if(x)x.click()}},
+ {id:"fav",on:function(){return !!fav()},close:function(){var p=fav();if(p)p.remove()}},
+ {id:"ntf",on:function(){return !!npn()},close:function(){var p=npn();if(p)p.remove()}},
+ {id:"odlg",on:function(){return openDlgs().some(function(d){return d.id!=="dlg"})},close:function(){openDlgs().forEach(function(d){if(d.id!=="dlg")d.close()})}}
+];
+function byId(id){for(var i=0;i<LAYERS.length;i++)if(LAYERS[i].id===id)return LAYERS[i]}
+function swallow(){ign++;clearTimeout(ignT);ignT=setTimeout(function(){ign=0},900)}
+function sync(){
+ LAYERS.forEach(function(L){var on=L.on(),i=stack.indexOf(L.id);
+  if(on&&i<0){stack.push(L.id);try{history.pushState({lay:L.id},"")}catch(e){}}
+  else if(!on&&i>-1){stack.splice(i,1);
+   if(i===stack.length&&history.state&&history.state.lay===L.id){swallow();try{history.back()}catch(e){ign=0}}}})}
+var mo=new MutationObserver(function(){sync()});
+function watch(){var d=document.getElementById("dlg"),f=document.getElementById("fr");
+ if(d)mo.observe(d,{attributes:true,attributeFilter:["open"]});
+ if(f)mo.observe(f,{attributes:true,attributeFilter:["class"]});
+ mo.observe(document.body,{childList:true});
+ document.addEventListener("close",function(){sync()},true);
+ document.addEventListener("cancel",function(){setTimeout(sync,0)},true)}
+watch();
+addEventListener("popstate",function(){
+ if(ign>0){ign--;return}
+ if(stack.length){var id=stack.pop(),L=byId(id);try{L&&L.close()}catch(e){}
+  /* لو بقي الإغلاق معلقاً (طبقة لم تُغلق) نمنع تكرار الدفع */
+  setTimeout(sync,0)}});
+/* الأقسام: من أي قسم الرجوع يعود للرئيسية، والانتقال بين قسمين يستبدل المدخل بدل أن يضيف */
+var lastHash=location.hash;
+if(!isHome(location.hash)){var u=location.pathname+location.search;try{history.replaceState(null,"",u+"#home");history.pushState(null,"",u+location.hash.replace(/^$/,""));secPushed=true}catch(e){}}
+addEventListener("hashchange",function(){var h=location.hash;
+ if(isHome(h))secPushed=false;else if(isHome(lastHash))secPushed=true;
+ lastHash=h});
+document.addEventListener("click",function(e){
+ if(e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey||e.shiftKey)return;
+ var a=e.target&&e.target.closest?e.target.closest("a[href^='#']"):null;if(!a)return;
+ var to=a.getAttribute("href");if(!to||to==="#"||to.length<2)return;
+ if(stack.length)return;
+ var cur=location.hash;
+ if(isHome(cur))return;
+ if(to===cur){e.preventDefault();return}
+ e.preventDefault();
+ if(to==="#home"){if(secPushed){secPushed=false;history.back()}else location.replace("#home")}
+ else location.replace(to)},true);
+})();
