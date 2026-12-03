@@ -247,7 +247,7 @@ OneSignalDeferred.push(async function(OS){
 /* تصميم على نمط تطبيقات البث (تجريبي) */
 (function(){var s=document.createElement("script");s.src="shahid.js?v=1";document.head.appendChild(s)})();
 
-/* ملء الشاشة للفيديو على الجوال: زر خاص بنا يفتح الفيديو بملء الشاشة أفقياً (قفل الاتجاه، وإذا رفضه الجوال نلفّ الإطار بالـCSS). نخفي زر ملء الشاشة الخاص بيوتيوب على الجوال حتى لا يتعارض. البث المباشر لا يتأثر. */
+/* ملء الشاشة للفيديو على الجوال (v4: الدوران على الإطار نفسه لأن متصفح الجوال يفرض transform:none على عنصر ملء الشاشة نفسه): زر خاص بنا يفتح الفيديو بملء الشاشة أفقياً (قفل الاتجاه، وإذا رفضه الجوال نلفّ الإطار بالـCSS). نخفي زر ملء الشاشة الخاص بيوتيوب على الجوال حتى لا يتعارض. البث المباشر لا يتأثر. */
 (function(){
 var dlg=document.getElementById("dlg"),fr=document.getElementById("fr"),dh=dlg&&dlg.querySelector(".dh"),dx=document.getElementById("dx");
 if(!dlg||!fr||!dh)return;
@@ -255,11 +255,13 @@ var COARSE=matchMedia("(pointer:coarse)"),so=screen.orientation,on=false,hadFS=f
 var st=document.createElement("style");
 st.textContent="#fsb{display:none}@media(pointer:coarse){#fsb{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:0;background:#c9a24a;color:#07201a;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}}"
 +"#fr.mfs{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;aspect-ratio:auto!important;z-index:2147483000!important;background:#000!important;margin:0!important}"
-+"#fr.mfs.rot{inset:auto!important;top:0!important;left:0!important;width:100vh!important;height:100vw!important;width:100dvh!important;height:100dvw!important;transform-origin:0 0!important;transform:translateX(100vw) rotate(90deg)!important;transform:translateX(100dvw) rotate(90deg)!important}"
-+"#fr.mfs iframe{width:100%!important;height:100%!important}"
++"#fr.mfs{overflow:hidden!important}#fr.mfs.rot iframe{position:absolute!important;top:0!important;left:0!important;right:auto!important;bottom:auto!important;width:100vh!important;height:100vw!important;width:100dvh!important;height:100dvw!important;max-width:none!important;transform-origin:0 0!important;transform:translateX(100vw) rotate(90deg)!important;transform:translateX(100dvw) rotate(90deg)!important}"
++"#fr.mfs:not(.rot) iframe{width:100%!important;height:100%!important}"
++"#fr.mfs.rot #fsx{inset-inline-start:auto;right:10px;top:10px;transform:rotate(90deg);transform-origin:center}"
++"#mver{position:fixed;left:6px;bottom:72px;z-index:2147483001;font:10px/1 monospace;color:#fff;background:rgba(0,0,0,.55);padding:3px 5px;border-radius:4px;pointer-events:none}"
 +"#fsx{position:absolute;top:10px;inset-inline-start:10px;z-index:5;height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.6);color:#fff;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}";
 document.head.appendChild(st);
-var b=document.createElement("button");b.type="button";b.id="fsb";b.textContent="\u26F6 ملء الشاشة";
+var b=document.createElement("button");b.type="button";b.id="fsb";b.textContent="\u26F6 ملء الشاشة";var vb=document.createElement("div");vb.id="mver";vb.textContent="fs-v4";document.body.appendChild(vb);
 dh.insertBefore(b,dx||null);
 function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement}
 function clr(){while(tm.length)clearTimeout(tm.pop())}
