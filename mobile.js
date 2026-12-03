@@ -247,7 +247,7 @@ OneSignalDeferred.push(async function(OS){
 /* تصميم على نمط تطبيقات البث (تجريبي) */
 (function(){var s=document.createElement("script");s.src="shahid.js?v=1";document.head.appendChild(s)})();
 
-/* ملء الشاشة للفيديو على الجوال (v5: الدوران على الإطار نفسه لأن متصفح الجوال يفرض transform:none على عنصر ملء الشاشة نفسه): زر خاص بنا يفتح الفيديو بملء الشاشة أفقياً (قفل الاتجاه، وإذا رفضه الجوال نلفّ الإطار بالـCSS). نخفي زر ملء الشاشة الخاص بيوتيوب على الجوال حتى لا يتعارض. البث المباشر لا يتأثر. */
+/* ملء الشاشة للفيديو على الجوال (v6: الدوران على الإطار نفسه لأن متصفح الجوال يفرض transform:none على عنصر ملء الشاشة نفسه): زر خاص بنا يفتح الفيديو بملء الشاشة أفقياً (قفل الاتجاه، وإذا رفضه الجوال نلفّ الإطار بالـCSS). نخفي زر ملء الشاشة الخاص بيوتيوب على الجوال حتى لا يتعارض. البث المباشر لا يتأثر. */
 (function(){
 var dlg=document.getElementById("dlg"),fr=document.getElementById("fr"),dh=dlg&&dlg.querySelector(".dh"),dx=document.getElementById("dx");
 if(!dlg||!fr||!dh)return;
@@ -261,28 +261,36 @@ st.textContent="#fsb{display:none}@media(pointer:coarse){#fsb{display:inline-fle
 +".mver{position:fixed;left:4px;bottom:6px;z-index:2147483001;font:10px/1.3 monospace;color:#fff;background:rgba(0,0,0,.6);padding:3px 5px;border-radius:4px;pointer-events:none;max-width:70vw}#mver0{bottom:72px}"
 +"#fsx{position:absolute;top:10px;inset-inline-start:10px;z-index:5;height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.6);color:#fff;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}";
 document.head.appendChild(st);
-var logs=["fs-v5"];
+var st2=document.createElement("style");
+st2.textContent="#fsr{display:none;position:absolute;top:10px;inset-inline-start:110px;z-index:5;height:42px;padding:0 16px;border-radius:999px;border:0;background:#c9a24a;color:#07201a;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}#fr.mfs.nofs #fsr{display:block}#fr.mfs.rot #fsr{inset-inline-start:auto;right:10px;top:100px;transform:rotate(90deg);transform-origin:center}";
+document.head.appendChild(st2);
+var logs=["fs-v6"],t0=0,lockN=0,reN=0,xr=null;
 function mk(p,id){var e=document.createElement("div");e.className="mver";if(id)e.id=id;e.textContent=logs.join(" > ");p.appendChild(e);return e}
-function dbg(m){logs.push(m);if(logs.length>7)logs.splice(1,1);var t=logs.join(" > ");[].forEach.call(document.querySelectorAll(".mver"),function(e){e.textContent=t})}
+function dbg(m){logs.push(m);if(logs.length>8)logs.splice(1,1);var t=logs.join(" > ");[].forEach.call(document.querySelectorAll(".mver"),function(e){e.textContent=t})}
+function ms(){return t0?Math.round(performance.now()-t0)+"ms":""}
+try{dbg("dm:"+(matchMedia("(display-mode: standalone)").matches?"app":"web"))}catch(e){}
 mk(document.body,"mver0");mk(dlg);
 var b=document.createElement("button");b.type="button";b.id="fsb";b.textContent="\u26F6 ملء الشاشة";
 dh.insertBefore(b,dx||null);
 function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement}
 function clr(){while(tm.length)clearTimeout(tm.pop())}
-function lock(){if(!so||!so.lock){dbg("lock-none");return}try{var p=so.lock("landscape");locked=true;if(p&&p.then)p.then(function(){dbg("lock-ok")},function(e){locked=false;dbg("lock-err:"+(e&&e.name))})}catch(e){locked=false;dbg("lock-throw:"+(e&&e.name))}}
-function fit(){if(!on)return;var r=innerHeight>=innerWidth;fr.classList.toggle("rot",r)}
+function lock(){if(lockN>=2||!so||!so.lock){if(!so||!so.lock)dbg("lock-none");return}lockN++;try{var p=so.lock("landscape");locked=true;if(p&&p.then)p.then(function(){dbg("lock-ok "+ms())},function(e){locked=false;dbg("lock-err:"+(e&&e.name))})}catch(e){locked=false;dbg("lock-throw:"+(e&&e.name))}}
+function fit(){if(!on)return;fr.classList.toggle("rot",innerHeight>=innerWidth)}
+function reqFS(){var f=fr.requestFullscreen||fr.webkitRequestFullscreen,p;
+ try{p=f&&f.call(fr)}catch(e){dbg("fs-throw:"+(e&&e.name));return}
+ if(p&&p.then)p.then(function(){hadFS=true;fr.classList.remove("nofs");dbg("fs-ok "+ms());lock()},function(e){dbg("fs-err:"+(e&&e.name));fit()});
+ else dbg("fs-none")}
 function enter(){
- if(on)return;on=true;dbg("tap");fr.classList.add("mfs");
- xb=document.createElement("button");xb.type="button";xb.id="fsx";xb.textContent="\u2715 خروج";xb.onclick=function(){exit("btn")};fr.appendChild(xb);mk(fr);
- var f=fr.requestFullscreen||fr.webkitRequestFullscreen,p;
- try{p=f&&f.call(fr)}catch(e){p=null;dbg("fs-throw:"+(e&&e.name))}
- if(p&&p.then)p.then(function(){hadFS=true;dbg("fs-ok");lock();[200,600,1400,3000].forEach(function(d){tm.push(setTimeout(function(){lock();fit()},d))})},function(e){dbg("fs-err:"+(e&&e.name));fit()});
- else{dbg("fs-none");lock()}
- fit();tm.push(setTimeout(function(){fit();dbg((innerWidth+"x"+innerHeight)+(fr.classList.contains("rot")?" rot":" land"))},700));
+ if(on)return;on=true;t0=performance.now();lockN=0;reN=0;dbg("tap");fr.classList.add("mfs");
+ xb=document.createElement("button");xb.type="button";xb.id="fsx";xb.textContent="\u2715 خروج";xb.onclick=function(){exit("btn")};fr.appendChild(xb);
+ xr=document.createElement("button");xr.type="button";xr.id="fsr";xr.textContent="\u26F6 تكبير كامل";xr.onclick=function(e){e.stopPropagation();reN++;dbg("re-req");reqFS();lockN=0;lock()};fr.appendChild(xr);
+ mk(fr);reqFS();
+ fit();tm.push(setTimeout(function(){fit();if(on&&innerHeight>=innerWidth&&fsEl())lock()},1500));
+ tm.push(setTimeout(function(){fit();dbg((innerWidth+"x"+innerHeight)+(fr.classList.contains("rot")?" rot":" land")+(fsEl()?" fs":" nofs"))},900));
 }
 function exit(why){
- if(!on)return;on=false;clr();dbg("exit:"+why);fr.classList.remove("mfs","rot");
- if(xb&&xb.parentNode)xb.parentNode.removeChild(xb);xb=null;
+ if(!on)return;on=false;clr();dbg("exit:"+why);fr.classList.remove("mfs","rot","nofs");
+ [xb,xr].forEach(function(x){if(x&&x.parentNode)x.parentNode.removeChild(x)});xb=xr=null;
  if(fsEl()){try{var p=(document.exitFullscreen||document.webkitExitFullscreen).call(document);if(p&&p.catch)p.catch(function(){})}catch(e){}}
  if(locked){locked=false;try{so.unlock()}catch(e){}}
  hadFS=false;
@@ -290,7 +298,8 @@ function exit(why){
 b.onclick=enter;
 if(dx)dx.addEventListener("click",function(){exit("x")});
 dlg.addEventListener("close",function(){exit("close")});
-["fullscreenchange","webkitfullscreenchange"].forEach(function(n){document.addEventListener(n,function(){dbg("fsch:"+(fsEl()?"in":"out"))})});
+["fullscreenchange","webkitfullscreenchange"].forEach(function(n){document.addEventListener(n,function(){var i=!!fsEl();dbg("fsch:"+(i?"in":"out")+" "+ms());if(on){fr.classList.toggle("nofs",!i)}})});
+["fullscreenerror","webkitfullscreenerror"].forEach(function(n){document.addEventListener(n,function(){dbg("fs-error-event")})});
 addEventListener("resize",function(){setTimeout(fit,100)});
 addEventListener("orientationchange",function(){setTimeout(fit,150)});
 function fsOff(u){return u&&u.indexOf("fs=0")<0?u+(u.indexOf("?")<0?"?":"&")+"fs=0":u}
