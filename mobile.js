@@ -247,7 +247,7 @@ OneSignalDeferred.push(async function(OS){
 /* تصميم على نمط تطبيقات البث (تجريبي) */
 (function(){var s=document.createElement("script");s.src="shahid.js?v=1";document.head.appendChild(s)})();
 
-/* ملء الشاشة للفيديو على الجوال (v4: الدوران على الإطار نفسه لأن متصفح الجوال يفرض transform:none على عنصر ملء الشاشة نفسه): زر خاص بنا يفتح الفيديو بملء الشاشة أفقياً (قفل الاتجاه، وإذا رفضه الجوال نلفّ الإطار بالـCSS). نخفي زر ملء الشاشة الخاص بيوتيوب على الجوال حتى لا يتعارض. البث المباشر لا يتأثر. */
+/* ملء الشاشة للفيديو على الجوال (v5: الدوران على الإطار نفسه لأن متصفح الجوال يفرض transform:none على عنصر ملء الشاشة نفسه): زر خاص بنا يفتح الفيديو بملء الشاشة أفقياً (قفل الاتجاه، وإذا رفضه الجوال نلفّ الإطار بالـCSS). نخفي زر ملء الشاشة الخاص بيوتيوب على الجوال حتى لا يتعارض. البث المباشر لا يتأثر. */
 (function(){
 var dlg=document.getElementById("dlg"),fr=document.getElementById("fr"),dh=dlg&&dlg.querySelector(".dh"),dx=document.getElementById("dx");
 if(!dlg||!fr||!dh)return;
@@ -258,38 +258,41 @@ st.textContent="#fsb{display:none}@media(pointer:coarse){#fsb{display:inline-fle
 +"#fr.mfs{overflow:hidden!important}#fr.mfs.rot iframe{position:absolute!important;top:0!important;left:0!important;right:auto!important;bottom:auto!important;width:100vh!important;height:100vw!important;width:100dvh!important;height:100dvw!important;max-width:none!important;transform-origin:0 0!important;transform:translateX(100vw) rotate(90deg)!important;transform:translateX(100dvw) rotate(90deg)!important}"
 +"#fr.mfs:not(.rot) iframe{width:100%!important;height:100%!important}"
 +"#fr.mfs.rot #fsx{inset-inline-start:auto;right:10px;top:10px;transform:rotate(90deg);transform-origin:center}"
-+"#mver{position:fixed;left:6px;bottom:72px;z-index:2147483001;font:10px/1 monospace;color:#fff;background:rgba(0,0,0,.55);padding:3px 5px;border-radius:4px;pointer-events:none}"
++".mver{position:fixed;left:4px;bottom:6px;z-index:2147483001;font:10px/1.3 monospace;color:#fff;background:rgba(0,0,0,.6);padding:3px 5px;border-radius:4px;pointer-events:none;max-width:70vw}#mver0{bottom:72px}"
 +"#fsx{position:absolute;top:10px;inset-inline-start:10px;z-index:5;height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.6);color:#fff;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}";
 document.head.appendChild(st);
-var b=document.createElement("button");b.type="button";b.id="fsb";b.textContent="\u26F6 ملء الشاشة";var vb=document.createElement("div");vb.id="mver";vb.textContent="fs-v4";document.body.appendChild(vb);
+var logs=["fs-v5"];
+function mk(p,id){var e=document.createElement("div");e.className="mver";if(id)e.id=id;e.textContent=logs.join(" > ");p.appendChild(e);return e}
+function dbg(m){logs.push(m);if(logs.length>7)logs.splice(1,1);var t=logs.join(" > ");[].forEach.call(document.querySelectorAll(".mver"),function(e){e.textContent=t})}
+mk(document.body,"mver0");mk(dlg);
+var b=document.createElement("button");b.type="button";b.id="fsb";b.textContent="\u26F6 ملء الشاشة";
 dh.insertBefore(b,dx||null);
 function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement}
 function clr(){while(tm.length)clearTimeout(tm.pop())}
-function lock(){if(!so||!so.lock)return;try{var p=so.lock("landscape");locked=true;if(p&&p.catch)p.catch(function(){locked=false})}catch(e){locked=false}}
-function fit(){if(!on)return;fr.classList.toggle("rot",innerHeight>=innerWidth)}
+function lock(){if(!so||!so.lock){dbg("lock-none");return}try{var p=so.lock("landscape");locked=true;if(p&&p.then)p.then(function(){dbg("lock-ok")},function(e){locked=false;dbg("lock-err:"+(e&&e.name))})}catch(e){locked=false;dbg("lock-throw:"+(e&&e.name))}}
+function fit(){if(!on)return;var r=innerHeight>=innerWidth;fr.classList.toggle("rot",r)}
 function enter(){
- if(on)return;on=true;fr.classList.add("mfs");
- xb=document.createElement("button");xb.type="button";xb.id="fsx";xb.textContent="\u2715 خروج";xb.onclick=exit;fr.appendChild(xb);
+ if(on)return;on=true;dbg("tap");fr.classList.add("mfs");
+ xb=document.createElement("button");xb.type="button";xb.id="fsx";xb.textContent="\u2715 خروج";xb.onclick=function(){exit("btn")};fr.appendChild(xb);mk(fr);
  var f=fr.requestFullscreen||fr.webkitRequestFullscreen,p;
- try{p=f&&f.call(fr)}catch(e){p=null}
- if(p&&p.then)p.then(function(){hadFS=true;lock();[200,600,1400,3000].forEach(function(d){tm.push(setTimeout(function(){lock();fit()},d))})}).catch(function(){fit()});
- else{lock()}
- fit();tm.push(setTimeout(fit,150));tm.push(setTimeout(fit,500));
+ try{p=f&&f.call(fr)}catch(e){p=null;dbg("fs-throw:"+(e&&e.name))}
+ if(p&&p.then)p.then(function(){hadFS=true;dbg("fs-ok");lock();[200,600,1400,3000].forEach(function(d){tm.push(setTimeout(function(){lock();fit()},d))})},function(e){dbg("fs-err:"+(e&&e.name));fit()});
+ else{dbg("fs-none");lock()}
+ fit();tm.push(setTimeout(function(){fit();dbg((innerWidth+"x"+innerHeight)+(fr.classList.contains("rot")?" rot":" land"))},700));
 }
-function exit(){
- if(!on)return;on=false;clr();fr.classList.remove("mfs","rot");
+function exit(why){
+ if(!on)return;on=false;clr();dbg("exit:"+why);fr.classList.remove("mfs","rot");
  if(xb&&xb.parentNode)xb.parentNode.removeChild(xb);xb=null;
  if(fsEl()){try{var p=(document.exitFullscreen||document.webkitExitFullscreen).call(document);if(p&&p.catch)p.catch(function(){})}catch(e){}}
  if(locked){locked=false;try{so.unlock()}catch(e){}}
  hadFS=false;
 }
 b.onclick=enter;
-if(dx)dx.addEventListener("click",exit);
-dlg.addEventListener("close",exit);
-["fullscreenchange","webkitfullscreenchange"].forEach(function(n){document.addEventListener(n,function(){if(on&&hadFS&&!fsEl())exit()})});
+if(dx)dx.addEventListener("click",function(){exit("x")});
+dlg.addEventListener("close",function(){exit("close")});
+["fullscreenchange","webkitfullscreenchange"].forEach(function(n){document.addEventListener(n,function(){dbg("fsch:"+(fsEl()?"in":"out"))})});
 addEventListener("resize",function(){setTimeout(fit,100)});
 addEventListener("orientationchange",function(){setTimeout(fit,150)});
-/* إخفاء زر ملء الشاشة الداخلي ليوتيوب على الجوال */
 function fsOff(u){return u&&u.indexOf("fs=0")<0?u+(u.indexOf("?")<0?"?":"&")+"fs=0":u}
 try{if(typeof embOf==="function"){var eo=embOf;window.embOf=function(i){var u=eo(i);return COARSE.matches?fsOff(u):u}}}catch(e){}
 new MutationObserver(function(){var f=fr.querySelector("iframe");if(f&&COARSE.matches){var s=f.getAttribute("src")||"";if(s.indexOf("youtube.com/embed")>=0&&s.indexOf("fs=0")<0)f.setAttribute("src",fsOff(s))}}).observe(fr,{childList:true});
