@@ -1,3 +1,42 @@
+/* الخروج بضغطتين على زر الرجوع (للتطبيق المثبّت فقط): الأولى تظهر تنبيهاً، والثانية تخرج. */
+(function(){
+try{
+var mm=window.matchMedia;
+var inApp=(mm&&(mm("(display-mode: standalone)").matches||mm("(display-mode: fullscreen)").matches||mm("(display-mode: minimal-ui)").matches))||navigator.standalone===true;
+if(!inApp)return;
+var armed=false,hintT=0,toast=null;
+var s=history.state;
+if(s&&s.dbkRoot){armed=false}
+else if(s&&s.dbkG){armed=true}
+else if(history.length<=2||!sessionStorage.getItem("dbk")){
+ try{sessionStorage.setItem("dbk","1")}catch(e){}
+ var u=location.href;
+ history.replaceState({dbkRoot:1},"",u.split("#")[0]);
+ history.pushState({dbkG:1},"",u);
+ armed=true;
+}else return;
+function atRoot(){return !!(history.state&&history.state.dbkRoot)}
+function show(){
+ if(!toast){toast=document.createElement("div");toast.setAttribute("dir","rtl");toast.setAttribute("role","status");
+  toast.style.cssText="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);transform:translateX(-50%);background:rgba(15,23,42,.94);color:#fff;padding:10px 18px;border-radius:999px;font:600 14px/1.4 Cairo,Tahoma,Arial,sans-serif;z-index:2147483647;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;white-space:nowrap";
+  toast.textContent="اضغط مرة ثانية للخروج";
+  (document.body||document.documentElement).appendChild(toast)}
+ void toast.offsetWidth;toast.style.opacity="1"}
+function hide(){if(toast)toast.style.opacity="0"}
+function rearm(){
+ if(armed||!atRoot())return;
+ try{history.pushState({dbkG:1},"",location.href);armed=true}catch(e){}}
+addEventListener("popstate",function(){
+ if(atRoot()){armed=false;show();clearTimeout(hintT);hintT=setTimeout(function(){hide();rearm()},2000)}
+ else if(history.state&&history.state.dbkG){armed=true}
+});
+function act(){if(!armed&&atRoot()){clearTimeout(hintT);hide();rearm()}}
+document.addEventListener("click",act,true);
+document.addEventListener("touchend",act,true);
+document.addEventListener("keydown",act,true);
+}catch(e){}
+})();
+
 /* تصميم الجوال: شريط تنقل سفلي، بث مباشر بشاشة كاملة، مشاركة واتساب، جودة منخفضة. لا يؤثر على سطح المكتب. */
 (function(){
 var MQ=matchMedia("(max-width:820px)");
