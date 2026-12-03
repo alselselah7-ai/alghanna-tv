@@ -128,7 +128,7 @@ function goHome(){if(prev&&prev!=="#live")history.back();else location.replace("
 /* قصّ: صفحة المزوّد تُعرض بعرض 980 ثم تُكبَّر بحيث يملأ الفيديو (852x480 عند 64,68) المساحة المتاحة */
 function fitFS(){var f=document.querySelector("#lv iframe"),v=g("lv");if(!f||!v)return;if(mode!=="land")lb.classList.remove("rot");
  if(!document.body.classList.contains("inlive")){f.style.transform=f.style.left=f.style.top="";return}
- var W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;var RW=972,RH=509,k=mode==="land"?Math.max(W/RW,H/RH):Math.min(W/RW,H/RH);
+ var W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;var RW=972,RH=509,k=mode==="land"?Math.min(W/RW,H/RH):Math.min(W/RW,H/RH);
  f.style.transform="scale("+k+")";f.style.left=(W/2-490*k)+"px";f.style.top=(H/2-388.5*k)+"px"}
 ["resize","orientationchange"].forEach(function(n){addEventListener(n,function(){setTimeout(applyRot,60);setTimeout(fitFS,60);setTimeout(applyRot,400)})});
 new MutationObserver(function(){fitFS()}).observe(g("lv"),{childList:true});
