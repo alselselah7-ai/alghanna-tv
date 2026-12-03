@@ -25,6 +25,8 @@ var css="@media(max-width:820px){"
 +".mhb .btn,.sl .in>.btn{flex:1;max-width:none;height:50px!important;border-radius:999px!important;background:#fff!important;color:#14151c!important;font-weight:800;font-size:17px!important;padding:0 20px!important;border:0;display:inline-flex;align-items:center;justify-content:center;gap:8px}"
 +".mhb .btn::after{content:'\\25B6';font-size:14px;order:-1;transform:scaleX(-1)}"
 +".mc{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.18);backdrop-filter:blur(8px);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}.mc svg{width:22px;height:22px}"
++".mc.fav{color:#ff4d6d}.mc.fav svg{fill:currentColor}"
++"#mchips{overflow-x:auto;scrollbar-width:none}#mchips::-webkit-scrollbar{display:none}#mchips a{padding:0 8px!important;font-size:13px!important}#mchips a.fv{color:#ff7a93}#mchips a.fv svg{width:14px;height:14px;vertical-align:-2px;margin-inline-end:3px;fill:currentColor;stroke:currentColor}"
 +".dots{inset-inline:0!important;bottom:22px!important;display:flex;justify-content:center;gap:7px;z-index:4}.dots i,.dots button,.dots span{height:6px!important;border-radius:3px;background:rgba(255,255,255,.35)!important}.dots .on{background:#fff!important;width:30px!important}"
 /* شريط البث */
 +".mlive{margin:6px 14px 4px;background:#1a1c27!important;border:0!important;border-radius:14px;box-shadow:none!important;padding:12px 14px}.mlive b{font-size:16px}.mlive span.g{background:#fff;color:#111}"
@@ -55,6 +57,7 @@ function g(i){return document.getElementById(i)}
 function tr(k,d){try{var v=T(k);return v&&v!==k?v:d}catch(e){return d}}
 var SH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
 var BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+var HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>';
 var SRCH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
 var LIVEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
 
@@ -70,19 +73,55 @@ var lv=document.querySelector("#mnav a.lv2 i");if(lv)lv.innerHTML=LIVEI;
 var ch=document.createElement("div");ch.id="mchips";document.body.appendChild(ch);
 var CH=[["programs","programs","برامج"],["courses","courses","دروس"],["movies","movies","أفلام"],["live","liveTag","مباشر"]];
 CH.forEach(function(x){var a=document.createElement("a");a.href="#"+x[0];a.dataset.k=x[1];ch.appendChild(a)});
-function labels(){var p=g("mpill");if(p)p.querySelector("span").textContent=tr("liveTag","بث مباشر");
+var fvc=document.createElement("a");fvc.className="fv";fvc.href="#";fvc.onclick=function(e){e.preventDefault();openFav()};ch.appendChild(fvc);
+function labels(){var p=g("mpill");if(p)p.querySelector("span").textContent=tr("liveTag","بث مباشر");fvc.innerHTML=HEART+"<span>"+tr("fav","المفضلة")+"</span>";
  CH.forEach(function(x,i){ch.children[i].textContent=tr(x[1],x[2])})}
 labels();
 new MutationObserver(labels).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
-/* أزرار البانر الدائرية: مشاركة وإشعارات */
+
+/* المفضلة: تُحفظ في هذا الجهاز فقط */
+var FK="agFav";
+function favs(){try{var a=JSON.parse(localStorage.getItem(FK)||"[]");return Array.isArray(a)?a:[]}catch(e){return []}}
+function saveF(a){try{localStorage.setItem(FK,JSON.stringify(a))}catch(e){}}
+function fkey(s){return s.list?"l:"+s.list:s.id?"v:"+s.id:s.vid?"v:"+s.vid:"q:"+(s.q||s.t)}
+function isFav(s){var k=fkey(s);return favs().some(function(f){return f.k===k})}
+function toggleFav(s){var k=fkey(s),a=favs(),i=-1;a.forEach(function(f,j){if(f.k===k)i=j});
+ if(i>-1){a.splice(i,1);saveF(a);return false}
+ var t=(s.fixed&&!s.ot)?tr("show","المرصد"):s.t;
+ a.unshift({k:k,t:t,list:s.list||null,id:s.id||null,q:s.q||null,n:s.n||0,img:s.cimg||s.img||(s.vid?"https://i.ytimg.com/vi/"+s.vid+"/hqdefault.jpg":"")});saveF(a);return true}
+function say(m){try{var t=g("mtoast");if(!t){t=document.createElement("div");t.id="mtoast";document.body.appendChild(t)}t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(function(){t.hidden=true},2500)}catch(e){}}
+function openFav(){var o=g("favpanel");if(o)o.remove();
+ var p=document.createElement("div");p.id="favpanel";p.dir=document.documentElement.dir||"rtl";
+ p.style.cssText="position:fixed;inset:0;z-index:99998;background:#0e0f16;color:#fff;display:flex;flex-direction:column;font-family:inherit";
+ var hd=document.createElement("div");hd.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 12px;border-bottom:1px solid rgba(255,255,255,.1)";
+ var h=document.createElement("b");h.style.fontSize="18px";h.textContent=tr("fav","المفضلة");
+ var x=document.createElement("button");x.type="button";x.setAttribute("aria-label","close");x.textContent="\u00d7";x.style.cssText="background:none;border:0;color:#fff;font-size:30px;line-height:1;cursor:pointer;padding:0 6px";x.onclick=function(){p.remove()};
+ hd.appendChild(h);hd.appendChild(x);p.appendChild(hd);
+ var bx=document.createElement("div");bx.style.cssText="flex:1;overflow:auto;padding:12px 14px calc(20px + env(safe-area-inset-bottom,0px))";p.appendChild(bx);
+ function draw(){var a=favs();bx.innerHTML="";
+  if(!a.length){var e=document.createElement("div");e.style.cssText="padding:60px 20px;text-align:center;color:#9ea1b0;line-height:1.8";e.textContent="لا توجد عناصر في المفضلة بعد. اضغط زر القلب بجانب «شاهد الآن» لإضافة برنامج.";bx.appendChild(e);return}
+  a.forEach(function(f){var r=document.createElement("div");r.style.cssText="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)";
+   var im=document.createElement("div");im.style.cssText="flex:none;width:120px;aspect-ratio:16/9;border-radius:10px;background:#1a1c27 center/cover no-repeat;cursor:pointer";if(f.img)im.style.backgroundImage='url("'+f.img.replace(/["\\]/g,"")+'")';
+   var tx=document.createElement("div");tx.style.cssText="flex:1;min-width:0;cursor:pointer";
+   var t=document.createElement("b");t.style.cssText="font-size:14.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden";t.textContent=f.t;tx.appendChild(t);
+   if(f.n){var m=document.createElement("small");m.style.color="#9ea1b0";m.textContent=f.n+" "+tr("videos","فيديو");tx.appendChild(m)}
+   var d=document.createElement("button");d.type="button";d.setAttribute("aria-label","remove");d.innerHTML=HEART;d.style.cssText="flex:none;width:40px;height:40px;border:0;background:transparent;color:#ff4d6d;cursor:pointer";d.firstChild.style.cssText="width:22px;height:22px;fill:currentColor";
+   var go=function(){if(typeof window.play==="function")window.play({t:f.t,list:f.list,id:f.id,q:f.q});};
+   im.onclick=go;tx.onclick=go;
+   d.onclick=function(){var b=favs().filter(function(z){return z.k!==f.k});saveF(b);draw();paintAll()};
+   r.appendChild(im);r.appendChild(tx);r.appendChild(d);bx.appendChild(r)})}
+ draw();document.body.appendChild(p)}
+function paintAll(){document.querySelectorAll("#slides .sl .in .mc.favb").forEach(function(b){var s=b._s;if(!s)return;var on=isFav(s);b.classList.toggle("fav",on);b.setAttribute("aria-label",on?"remove from favorites":"add to favorites");b.setAttribute("aria-pressed",on?"true":"false")})}
+function slideOf(inn){try{var sl=inn.closest(".sl"),all=Array.prototype.slice.call(g("slides").children),i=all.indexOf(sl);return (window.SLIDES||[])[i]||null}catch(e){return null}}
+/* أزرار البانر الدائرية: مفضلة ومشاركة */
 function deco(){document.querySelectorAll("#slides .sl .in").forEach(function(inn){
  if(inn.querySelector(".mhb"))return;var b=inn.querySelector(".btn");if(!b)return;
  var w=document.createElement("div");w.className="mhb";
  var s=document.createElement("button");s.type="button";s.className="mc";s.setAttribute("aria-label","share");s.innerHTML=SH;
  s.onclick=function(e){e.stopPropagation();var t=(inn.querySelector("h2")||{}).textContent||"قناة الغنّاء",u="https://alghanna-tv.pages.dev/";
   if(navigator.share)navigator.share({text:t+" | قناة الغنّاء المحلية بتريم",url:u}).catch(function(){});else window.open("https://wa.me/?text="+encodeURIComponent(t+"\n"+u),"_blank","noopener")};
- var n=document.createElement("button");n.type="button";n.className="mc";n.setAttribute("aria-label","notifications");n.innerHTML=BELL;
- n.onclick=function(e){e.stopPropagation();var bl=g("mbell");if(bl)bl.click()};
- inn.insertBefore(w,b);w.appendChild(n);w.appendChild(b);w.appendChild(s)})}
+ var n=document.createElement("button");n.type="button";n.className="mc favb";n.innerHTML=HEART;n._s=slideOf(inn);
+ n.onclick=function(e){e.stopPropagation();var s2=n._s||slideOf(inn);if(!s2)return;n._s=s2;var on=toggleFav(s2);paintAll();say(on?"أُضيف إلى المفضلة":"أُزيل من المفضلة")};
+ inn.insertBefore(w,b);w.appendChild(n);w.appendChild(b);w.appendChild(s);paintAll()})}
 deco();var sl=g("slides");if(sl)new MutationObserver(function(){deco()}).observe(sl,{childList:true,subtree:true});
 })();
